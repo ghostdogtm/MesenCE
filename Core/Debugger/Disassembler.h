@@ -62,5 +62,6 @@ public:
 	}
 
 	uint32_t GetDisassemblyOutput(CpuType type, uint32_t address, CodeLineData output[], uint32_t rowCount);
+	uint32_t GetLinearDisassembly(CpuType type, uint32_t address, CodeLineData output[], uint32_t rowCount);
 	int32_t GetDisassemblyRowAddress(CpuType type, uint32_t address, int32_t rowOffset);
 };

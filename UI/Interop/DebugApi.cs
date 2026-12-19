@@ -19,6 +19,7 @@ namespace Mesen.Interop
 	{
 		private const string DllPath = EmuApi.DllName;
 		[DllImport(DllPath)] public static extern void InitializeDebugger();
+		[DllImport(DllPath)][return: MarshalAs(UnmanagedType.I1)] public static extern bool IsDebuggerRunning();
 		[DllImport(DllPath)] public static extern void ReleaseDebugger();
 
 		[DllImport(DllPath)] public static extern void ResumeExecution();
@@ -65,6 +66,25 @@ namespace Mesen.Interop
 			}
 
 			UInt32 resultCount = DebugApi.GetDisassemblyOutput(type, address, rows, rowCount);
+
+			CodeLineData[] result = new CodeLineData[resultCount];
+			for(int i = 0; i < resultCount; i++) {
+				result[i] = new CodeLineData(rows[i]);
+			}
+			return result;
+		}
+
+		[DllImport(DllPath, EntryPoint = "GetLinearDisassembly")] private static extern UInt32 GetLinearDisassemblyNative(CpuType type, UInt32 address, [In, Out] InteropCodeLineData[] lineData, UInt32 rowCount);
+		public static CodeLineData[] GetLinearDisassembly(CpuType type, UInt32 address, UInt32 rowCount)
+		{
+			InteropCodeLineData[] rows = new InteropCodeLineData[rowCount];
+			for(int i = 0; i < rowCount; i++) {
+				rows[i].Comment = new byte[1000];
+				rows[i].Text = new byte[1000];
+				rows[i].ByteCode = new byte[8];
+			}
+
+			UInt32 resultCount = DebugApi.GetLinearDisassemblyNative(type, address, rows, rowCount);
 
 			CodeLineData[] result = new CodeLineData[resultCount];
 			for(int i = 0; i < resultCount; i++) {

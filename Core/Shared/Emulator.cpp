@@ -533,7 +533,7 @@ bool Emulator::InternalLoadRom(VirtualFile romFile, VirtualFile patchFile, bool 
 
 	_rewindManager->InitHistory();
 
-	if(debuggerActive || _settings->CheckFlag(EmulationFlags::ConsoleMode)) {
+	if(debuggerActive || (_settings->CheckFlag(EmulationFlags::ConsoleMode) && !_settings->CheckFlag(EmulationFlags::LazyDebugger))) {
 		InitDebugger();
 	}
 

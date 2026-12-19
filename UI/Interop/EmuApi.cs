@@ -54,6 +54,20 @@ namespace Mesen.Interop
 
 		[DllImport(DllPath)] public static extern void TakeScreenshot();
 
+		[DllImport(DllPath)] public static extern UInt32 GetFrameCount();
+
+		[DllImport(DllPath, EntryPoint = "GetScreenshotPng")] private static extern Int32 GetScreenshotPngWrapper([Out] byte[] buffer, Int32 maxSize);
+		public static byte[]? GetScreenshotPng()
+		{
+			byte[] buffer = new byte[4 * 1024 * 1024];
+			Int32 size = GetScreenshotPngWrapper(buffer, buffer.Length);
+			if(size <= 0) {
+				return null;
+			}
+			Array.Resize(ref buffer, size);
+			return buffer;
+		}
+
 		[DllImport(DllPath)] public static extern void ProcessAudioPlayerAction(AudioPlayerActionParams p);
 
 		[DllImport(DllPath)]

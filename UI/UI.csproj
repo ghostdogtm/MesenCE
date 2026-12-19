@@ -626,6 +626,7 @@
     <AvaloniaResource Include="ThirdParty\DataBox\Themes\Fluent.axaml" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="..\docs\agents\**\*.md" LogicalName="AgentDocs/%(RecursiveDir)%(Filename)%(Extension)" Visible="false" />
     <EmbeddedResource Include="Debugger\Documentation\WsDocumentation.json" />
     <EmbeddedResource Include="Debugger\Documentation\SmsDocumentation.json" />
     <EmbeddedResource Include="Debugger\Documentation\GbaDocumentation.json" />

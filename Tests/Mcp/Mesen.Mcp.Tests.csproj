@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Only the protocol layer is linked: it has no dependency on the core, Avalonia or interop. -->
+    <Compile Include="..\..\UI\Mcp\McpServer.cs" Link="Linked\McpServer.cs" />
+    <Compile Include="..\..\UI\Mcp\McpArgs.cs" Link="Linked\McpArgs.cs" />
+    <Compile Include="..\..\UI\Mcp\McpToolHints.cs" Link="Linked\McpToolHints.cs" />
+    <Compile Include="..\..\UI\Mcp\McpPng.cs" Link="Linked\McpPng.cs" />
+    <Compile Include="..\..\UI\Mcp\McpCompare.cs" Link="Linked\McpCompare.cs" />
+    <Compile Include="..\..\UI\Mcp\McpMemorySearch.cs" Link="Linked\McpMemorySearch.cs" />
+    <Compile Include="..\..\UI\Mcp\McpByteSearch.cs" Link="Linked\McpByteSearch.cs" />
+    <Compile Include="..\..\UI\Mcp\McpMemoryDiff.cs" Link="Linked\McpMemoryDiff.cs" />
+    <Compile Include="..\..\UI\Mcp\McpClientConfigs.cs" Link="Linked\McpClientConfigs.cs" />
+    <Compile Include="..\..\UI\Mcp\McpDocs.cs" Link="Linked\McpDocs.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.*" />
+    <PackageReference Include="xunit" Version="2.*" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.*" />
+  </ItemGroup>
+
+</Project>

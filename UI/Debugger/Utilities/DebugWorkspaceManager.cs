@@ -218,6 +218,13 @@ namespace Mesen.Debugger.Utilities
 			}
 		}
 
+		//Used by the MCP server: imports a symbol/label file for the game that is running now, without a debugger workspace
+		public static void ImportSymbolFile(string path)
+		{
+			_romInfo = EmuApi.GetRomInfo();
+			LoadSupportedFile(path, false);
+		}
+
 		public static void LoadSupportedFile(string filename, bool showResult)
 		{
 			ISymbolProvider? symbolProvider = SymbolProvider;

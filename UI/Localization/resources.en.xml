@@ -771,6 +771,17 @@
 			<Control ID="chkSaveStatesOverride">Save States:</Control>
 			<Control ID="chkMoviesOverride">Movies:</Control>
 
+			<Control ID="tpgMcp">MCP</Control>
+			<Control ID="lblMcpDescription">Lets AI agents (Claude Code, Claude Desktop, ...) inspect and control the emulator through the Model Context Protocol. The server only listens on 127.0.0.1.</Control>
+			<Control ID="chkMcpEnabled">Enable MCP server</Control>
+			<Control ID="chkMcpAllowControl">Allow agents to change the emulation state (load ROM / states, write memory, input, run, reset)</Control>
+			<Control ID="lblMcpPort">Port:</Control>
+			<Control ID="lblMcpToken">Access token (optional):</Control>
+			<Control ID="btnMcpGenerateToken">Generate</Control>
+			<Control ID="lblMcpStatus">Status</Control>
+			<Control ID="lblMcpClient">Connect an agent:</Control>
+			<Control ID="btnMcpCopy">Copy</Control>
+
 			<Control ID="tpgAdvanced">Advanced</Control>
 			<Control ID="chkShowFullPathInRecents">Show full file path in recent file list</Control>
 			<Control ID="chkShowFrameCounter">Show frame counter</Control>
