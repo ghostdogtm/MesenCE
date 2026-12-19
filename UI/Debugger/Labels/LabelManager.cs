@@ -224,11 +224,13 @@ namespace Mesen.Debugger.Labels
 				});
 			};
 
+			//The MCP headless host has no main window: take the CPU list from the core
+			CpuType[] cpuTypes = MainWindowViewModel.Instance?.RomInfo.CpuTypes.ToArray() ?? EmuApi.GetRomInfo().CpuTypes.ToArray();
 			foreach(CodeLabel label in _labels) {
 				foreach(string commentLine in label.Comment.Split('\n')) {
 					Match m = LabelManager.AssertRegex.Match(commentLine);
 					if(m.Success) {
-						foreach(CpuType cpuType in MainWindowViewModel.Instance.RomInfo.CpuTypes) {
+						foreach(CpuType cpuType in cpuTypes) {
 							if(cpuType.CanAccessMemoryType(label.MemoryType)) {
 								addAssert(label, m.Groups[1].Value, cpuType);
 							}

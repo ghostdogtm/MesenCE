@@ -1,6 +1,7 @@
 #include "pch.h"
 #include <assert.h>
 #include "SimpleLock.h"
+#include "PlatformUtilities.h"
 #include <Timer.h>
 
 thread_local std::thread::id SimpleLock::_threadID = std::this_thread::get_id();
@@ -39,6 +40,8 @@ bool SimpleLock::WaitForAcquire(uint32_t msTimeout)
 		Timer timer;
 		int attempts = 0;
 		while(_lock.test_and_set()) {
+			//Tell the CPU this is a spin loop (lower power use, frees resources for the other hyperthread)
+			PlatformUtilities::IdleLoop();
 			if(++attempts >= 10000) {
 				//Sleep between attempts after failing to acquire lock 10k times
 				std::this_thread::sleep_for(std::chrono::duration<int, std::milli>(msTimeout > 0 ? 10 : 1));

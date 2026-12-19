@@ -295,6 +295,28 @@ extern "C"
 		return _emu->GetMemory(type).Size;
 	}
 
+	DllExport uint32_t __stdcall GetFrameCount()
+	{
+		return _emu->GetFrameCount();
+	}
+
+	//Returns the size of the PNG data written to the buffer, 0 if no screenshot is available,
+	//or the negated required size if the buffer is too small.
+	DllExport int32_t __stdcall GetScreenshotPng(uint8_t* buffer, int32_t maxSize)
+	{
+		std::stringstream stream;
+		_emu->GetVideoDecoder()->TakeScreenshot(stream);
+		string data = stream.str();
+		if(data.empty()) {
+			return 0;
+		}
+		if((int32_t)data.size() > maxSize) {
+			return -(int32_t)data.size();
+		}
+		memcpy(buffer, data.data(), data.size());
+		return (int32_t)data.size();
+	}
+
 	DllExport void __stdcall ClearCheats()
 	{
 		_emu->GetCheatManager()->ClearCheats();

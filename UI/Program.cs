@@ -98,6 +98,10 @@ namespace Mesen
 				return TestRunner.Run(args);
 			}
 
+			if(Mesen.Mcp.McpHeadlessHost.IsMcpHost(args)) {
+				return Mesen.Mcp.McpHeadlessHost.Run(args);
+			}
+
 			using SingleInstance instance = SingleInstance.Instance;
 			instance.Init(args);
 			if(instance.FirstInstance) {

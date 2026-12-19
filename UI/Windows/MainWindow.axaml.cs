@@ -181,6 +181,7 @@ namespace Mesen.Windows
 			}
 
 			_timerBackgroundFlag.Stop();
+			Mesen.Mcp.McpGuiHost.Shutdown();
 			EmuApi.Stop();
 			_listener?.Dispose();
 			EmuApi.Release();
@@ -235,6 +236,8 @@ namespace Mesen.Windows
 			}
 
 			_mouseManager = new MouseManager(this, _mainMenu, _usesSoftwareRenderer);
+
+			Mesen.Mcp.McpGuiHost.Initialize();
 
 			_timerBackgroundFlag.Interval = TimeSpan.FromMilliseconds(100);
 			_timerBackgroundFlag.Tick += TimerUpdateBackgroundFlag;

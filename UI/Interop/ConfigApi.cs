@@ -39,6 +39,7 @@ namespace Mesen.Interop
 		[DllImport(DllPath)] public static extern void SetDebugConfig(InteropDebugConfig config);
 
 		[DllImport(DllPath)] public static extern void SetEmulationFlag(EmulationFlags flag, bool enabled);
+		[DllImport(DllPath)] [return: MarshalAs(UnmanagedType.I1)] public static extern bool GetEmulationFlag(EmulationFlags flag);
 		[DllImport(DllPath)] public static extern void SetDebuggerFlag(DebuggerFlags flag, bool enabled);
 
 		[DllImport(DllPath)] public static extern InteropNesConfig GetNesConfig();
@@ -89,7 +90,9 @@ namespace Mesen.Interop
 		InBackground = 0x08,
 		ConsoleMode = 0x10,
 		TestMode = 0x20,
-		OutputToStdout = 0x40
+		OutputToStdout = 0x40,
+		SilenceDebuggerLog = 0x80,
+		LazyDebugger = 0x100
 	}
 
 	public enum DebuggerFlags : UInt32
@@ -176,3 +179,4 @@ namespace Mesen.Interop
 		}
 	}
 }
+

@@ -1,10 +1,14 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
 using Avalonia.Styling;
 using Mesen.Config;
 using Mesen.Config.Shortcuts;
 using Mesen.Utilities;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Avalonia.Threading;
+using Mesen.Mcp;
 using System;
 using System.Collections.Generic;
 
@@ -14,6 +18,51 @@ namespace Mesen.ViewModels
 	{
 		[ObservableProperty] public partial PreferencesConfig Config { get; set; }
 		[ObservableProperty] public partial PreferencesConfig OriginalConfig { get; set; }
+
+		public McpConfig Mcp { get; } = ConfigManager.Config.Mcp;
+		[ObservableProperty] public partial string McpStatus { get; set; } = McpGuiHost.Status;
+		[ObservableProperty] public partial string McpCommand { get; set; } = "";
+
+		public IReadOnlyList<string> McpClients => McpClientConfigs.Clients;
+		[ObservableProperty] public partial string McpClient { get; set; } = McpClientConfigs.ClaudeCode;
+
+		partial void OnMcpClientChanged(string value)
+		{
+			RefreshMcpCommand();
+		}
+
+		private void RefreshMcpCommand()
+		{
+			McpCommand = McpClientConfigs.Build(McpClient, Mcp.Port, Mcp.Token, Environment.ProcessPath ?? "Mesen.exe");
+		}
+
+		[RelayCommand]
+		public void CopyMcpCommand()
+		{
+			ApplicationHelper.GetMainWindow()?.Clipboard?.SetTextAsync(McpCommand);
+		}
+
+		private void OnMcpStatusChanged()
+		{
+			Dispatcher.UIThread.Post(() => McpStatus = McpGuiHost.Status);
+		}
+
+		[RelayCommand]
+		public void GenerateMcpToken()
+		{
+			Mcp.Token = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
+		}
+
+		protected override void DisposeView()
+		{
+			McpGuiHost.StatusChanged -= OnMcpStatusChanged;
+			Mcp.PropertyChanged -= OnMcpConfigChanged;
+		}
+
+		private void OnMcpConfigChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+		{
+			RefreshMcpCommand();
+		}
 
 		public string DataStorageLocation { get; }
 		public bool IsOsx { get; }
@@ -156,9 +205,13 @@ namespace Mesen.ViewModels
 				}
 			}
 
+			RefreshMcpCommand();
 			if(Design.IsDesignMode) {
 				return;
 			}
+
+			McpGuiHost.StatusChanged += OnMcpStatusChanged;
+			Mcp.PropertyChanged += OnMcpConfigChanged;
 
 			AddDisposable(ReactiveHelper.RegisterRecursiveObserver(Config, (s, e) => {
 				Config.ApplyConfig();
@@ -167,3 +220,4 @@ namespace Mesen.ViewModels
 		}
 	}
 }
+

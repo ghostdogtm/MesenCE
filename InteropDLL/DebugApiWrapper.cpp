@@ -91,6 +91,11 @@ extern "C"
 		return WithDebugger(uint32_t, GetDisassembler()->GetDisassemblyOutput(type, lineIndex, output, rowCount));
 	}
 
+	DllExport uint32_t __stdcall GetLinearDisassembly(CpuType type, uint32_t address, CodeLineData output[], uint32_t rowCount)
+	{
+		return WithDebugger(uint32_t, GetDisassembler()->GetLinearDisassembly(type, address, output, rowCount));
+	}
+
 	DllExport uint32_t __stdcall GetDisassemblyRowAddress(CpuType type, uint32_t address, int32_t rowOffset)
 	{
 		return WithDebugger(uint32_t, GetDisassembler()->GetDisassemblyRowAddress(type, address, rowOffset));

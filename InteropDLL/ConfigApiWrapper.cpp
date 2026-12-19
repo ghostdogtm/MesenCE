@@ -117,6 +117,11 @@ extern "C"
 		_emu->GetSettings()->SetFlagState(flag, enabled);
 	}
 
+	DllExport bool __stdcall GetEmulationFlag(EmulationFlags flag)
+	{
+		return _emu->GetSettings()->CheckFlag(flag);
+	}
+
 	DllExport void __stdcall SetDebuggerFlag(DebuggerFlags flag, bool enabled)
 	{
 		_emu->GetSettings()->SetDebuggerFlag(flag, enabled);

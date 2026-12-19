@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "pch.h"
 #include <algorithm>
 
@@ -12,6 +12,8 @@ enum class EmulationFlags
 	ConsoleMode = 0x10,
 	TestMode = 0x20,
 	OutputToStdout = 0x40,
+	SilenceDebuggerLog = 0x80, //Don't echo the debugger log to stdout (MCP stdio mode uses stdout for the protocol)
+	LazyDebugger = 0x100, //With ConsoleMode: don't start the debugger on ROM load (it starts on first use). Used by MCP headless mode
 };
 
 enum class ScaleFilterType
@@ -1179,3 +1181,4 @@ enum class DebuggerFlags
 	GbaDebuggerEnabled = (1 << 11),
 	WsDebuggerEnabled = (1 << 12),
 };
+

@@ -211,5 +211,34 @@
 				</StackPanel>
 			</ScrollViewer>
 		</TabItem>
+		<TabItem Header="{l:Translate tpgMcp}">
+			<ScrollViewer AllowAutoHide="False" HorizontalScrollBarVisibility="Disabled" Padding="0 0 2 0">
+				<StackPanel>
+					<TextBlock Text="{l:Translate lblMcpDescription}" TextWrapping="Wrap" Margin="3 0 0 5" />
+					<CheckBox Content="{l:Translate chkMcpEnabled}" IsChecked="{Binding Mcp.Enabled}" />
+					<CheckBox Content="{l:Translate chkMcpAllowControl}" IsChecked="{Binding Mcp.AllowControl}" IsEnabled="{Binding Mcp.Enabled}" />
+
+					<StackPanel Orientation="Horizontal" Margin="0 5 0 0" IsEnabled="{Binding Mcp.Enabled}">
+						<TextBlock Text="{l:Translate lblMcpPort}" Margin="3 0 5 0" VerticalAlignment="Center" />
+						<c:MesenNumericUpDown Value="{Binding Mcp.Port}" Minimum="1" Maximum="65535" Width="110" />
+					</StackPanel>
+					<StackPanel Orientation="Horizontal" Margin="0 5 0 0" IsEnabled="{Binding Mcp.Enabled}">
+						<TextBlock Text="{l:Translate lblMcpToken}" Margin="3 0 5 0" VerticalAlignment="Center" />
+						<TextBox Text="{Binding Mcp.Token}" Width="280" />
+						<Button Content="{l:Translate btnMcpGenerateToken}" Command="{Binding GenerateMcpTokenCommand}" Margin="5 0 0 0" />
+					</StackPanel>
+
+					<c:OptionSection Header="{l:Translate lblMcpStatus}">
+						<TextBlock Text="{Binding McpStatus}" Margin="0 0 0 5" />
+						<StackPanel Orientation="Horizontal" Margin="0 0 0 3">
+							<TextBlock Text="{l:Translate lblMcpClient}" VerticalAlignment="Center" Margin="0 0 5 0" />
+							<ComboBox ItemsSource="{Binding McpClients}" SelectedItem="{Binding McpClient}" MinWidth="150" />
+							<Button Content="{l:Translate btnMcpCopy}" Command="{Binding CopyMcpCommandCommand}" Margin="5 0 0 0" />
+						</StackPanel>
+						<TextBox Text="{Binding McpCommand}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="170" FontFamily="Consolas, Menlo, monospace" />
+					</c:OptionSection>
+				</StackPanel>
+			</ScrollViewer>
+		</TabItem>
 	</TabControl>
 </UserControl>

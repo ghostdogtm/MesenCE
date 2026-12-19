@@ -761,3 +761,29 @@ int32_t Disassembler::GetDisassemblyRowAddress(CpuType cpuType, uint32_t address
 
 	return address;
 }
+
+//Decodes instructions one after the other starting exactly at "address" (no alignment to previously executed code).
+//Used by tools that need to disassemble code that has never been executed. Lines whose bytes were executed
+//have the VerifiedCode/UnexecutedCode flag set by GetLineData, the rest is a best-effort decoding.
+uint32_t Disassembler::GetLinearDisassembly(CpuType type, uint32_t address, CodeLineData output[], uint32_t rowCount)
+{
+	MemoryType memType = DebugUtilities::GetCpuMemoryType(type);
+	uint32_t memSize = _memoryDumper->GetMemorySize(memType);
+
+	uint32_t row = 0;
+	while(row < rowCount && address < memSize) {
+		AddressInfo relAddress = { (int32_t)address, memType };
+		AddressInfo absAddress = _console->GetAbsoluteAddress(relAddress);
+		if(absAddress.Address < 0) {
+			break;
+		}
+
+		DisassemblyResult result(absAddress, (int32_t)address);
+		GetLineData(result, type, memType, output[row]);
+
+		uint8_t opSize = output[row].OpSize;
+		address += opSize > 0 ? opSize : 1;
+		row++;
+	}
+	return row;
+}

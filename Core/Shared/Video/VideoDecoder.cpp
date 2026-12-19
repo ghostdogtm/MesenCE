@@ -12,6 +12,7 @@
 #include "Shared/Video/ScanlineFilter.h"
 #include "Shared/Video/DebugHud.h"
 #include "Shared/RenderedFrame.h"
+#include "Utilities/PlatformUtilities.h"
 
 VideoDecoder::VideoDecoder(Emulator* emu)
 {
@@ -182,8 +183,13 @@ void VideoDecoder::UpdateFrame(RenderedFrame frame, bool sync, bool forRewind)
 
 	if(_frameChanged) {
 		//Last frame isn't done decoding yet - sometimes Signal() introduces a 25-30ms delay
+		int spins = 0;
 		while(_frameChanged) {
-			//Spin until decode is done
+			//Spin until decode is done (hint the CPU, and let other threads run if the decoder thread needs the core)
+			PlatformUtilities::IdleLoop();
+			if(++spins >= 1000) {
+				std::this_thread::yield();
+			}
 		}
 		//At this point, we are sure that the decode thread is no longer busy
 	}
