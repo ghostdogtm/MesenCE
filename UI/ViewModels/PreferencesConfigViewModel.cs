@@ -4,6 +4,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Styling;
 using Mesen.Config;
 using Mesen.Config.Shortcuts;
+using Mesen.Localization;
 using Mesen.Utilities;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -34,6 +35,31 @@ namespace Mesen.ViewModels
 		private void RefreshMcpCommand()
 		{
 			McpCommand = McpClientConfigs.Build(McpClient, Mcp.Port, Mcp.Token, Environment.ProcessPath ?? "Mesen.exe");
+		}
+
+		[ObservableProperty] public partial bool McpInstallHttp { get; set; }
+		[ObservableProperty] public partial string McpInstallResult { get; set; } = "";
+
+		[RelayCommand]
+		public async System.Threading.Tasks.Task InstallMcpToProject()
+		{
+			string? client = McpInstall.FromDisplayName(McpClient);
+			if(client == null) {
+				McpInstallResult = ResourceHelper.GetMessage("McpInstallUnsupported");
+				return;
+			}
+
+			string? folder = await FileDialogHelper.OpenFolder(ApplicationHelper.GetActiveOrMainWindow());
+			if(folder == null) {
+				return;
+			}
+
+			try {
+				McpInstall.Result r = McpInstall.Install(new McpInstall.Options(client, folder, Environment.ProcessPath ?? "Mesen.exe", McpInstallHttp, Mcp.Port, Mcp.Token), false);
+				McpInstallResult = r.Action == "unchanged" ? ResourceHelper.GetMessage("McpInstallUnchanged", r.Path) : ResourceHelper.GetMessage("McpInstallDone", r.Path);
+			} catch(Exception ex) {
+				McpInstallResult = ex.Message;
+			}
 		}
 
 		[RelayCommand]

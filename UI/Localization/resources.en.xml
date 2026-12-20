@@ -781,6 +781,10 @@
 			<Control ID="lblMcpStatus">Status</Control>
 			<Control ID="lblMcpClient">Connect an agent:</Control>
 			<Control ID="btnMcpCopy">Copy</Control>
+			<Control ID="lblMcpInstall">Add to a project folder</Control>
+			<Control ID="lblMcpInstallDescription">Writes the configuration file of the selected agent (.mcp.json for Claude Code, .vscode/mcp.json, .cursor/mcp.json, .gemini/settings.json) into a project folder, keeping its other servers. Start a new agent session in that folder afterwards. Command line: Mesen.exe --mcp-install [folder] [--client claude-code|vscode|cursor|gemini] [--http].</Control>
+			<Control ID="chkMcpInstallHttp">Connect to this running Mesen (needs the server above enabled) instead of letting the agent start its own</Control>
+			<Control ID="btnMcpInstall">Add to project...</Control>
 
 			<Control ID="tpgAdvanced">Advanced</Control>
 			<Control ID="chkShowFullPathInRecents">Show full file path in recent file list</Control>
@@ -1855,6 +1859,9 @@ E
 		<Message ID="MesenUpToDate">You are running the latest version of Mesen.</Message>
 		<Message ID="PatchAndReset">Patch and reset the current game?</Message>
 		<Message ID="SelectRomIps">Please select a ROM for this patch file.</Message>
+		<Message ID="McpInstallDone">MCP configuration written to {0}&#xA;Start a new agent session in that folder to use it.</Message>
+		<Message ID="McpInstallUnchanged">Already configured: {0}</Message>
+		<Message ID="McpInstallUnsupported">This agent has no per-project configuration file. Use the Copy button and follow its instructions.</Message>
 		<Message ID="UnableToStartMissingSdl">Mesen could not launch because SDL2 could not be found. Install SDL2 using your package manager and try again.&#xA;&#xA;Error details:&#xA;{0}</Message>
 		<Message ID="UnableToStartMissingDependencies">Mesen could not launch because of missing dependencies.&#xA;&#xA;Error details:&#xA;{0}</Message>
 		<Message ID="UnexpectedError">An unexpected error has occurred.&#xA;&#xA;Error details:&#xA;{0}</Message>

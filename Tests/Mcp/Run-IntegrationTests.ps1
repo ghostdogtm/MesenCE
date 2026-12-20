@@ -1144,6 +1144,38 @@ try {
 		try { $sp.StandardInput.Close() } catch { }
 		if (-not $sp.WaitForExit(10000)) { Stop-Process -Id $sp.Id -Force }
 	}
+	# ---- Mesen.exe --mcp-install (writes the agent configuration; needs no running server) -------------------
+	Write-Host "[mcp-install]"
+	function Invoke-Install([string[]]$InstallArgs) {
+		$o = Join-Path $work "install_out.txt"; $e = Join-Path $work "install_err.txt"
+		$p = Start-Process -FilePath $Exe -ArgumentList $InstallArgs -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $o -RedirectStandardError $e
+		[pscustomobject]@{ Code = $p.ExitCode; Out = (Get-Content -Raw $o); Err = (Get-Content -Raw $e) }
+	}
+	$proj = Join-Path $work "agentproj"
+	New-Item -ItemType Directory -Force $proj | Out-Null
+	$r = Invoke-Install @("--mcp-install", "`"$proj`"")
+	Check "--mcp-install creates .mcp.json and reports it" ($r.Code -eq 0 -and $r.Out -like "*Created*" -and (Test-Path (Join-Path $proj ".mcp.json"))) ($r.Out + $r.Err)
+	$cfg = Get-Content -Raw (Join-Path $proj ".mcp.json") | ConvertFrom-Json
+	Check "--mcp-install writes a stdio entry that points to this exe" ($cfg.mcpServers.mesen.command -eq $Exe -and $cfg.mcpServers.mesen.args[0] -eq "--mcp" -and $cfg.mcpServers.mesen.type -eq "stdio")
+	$r = Invoke-Install @("--mcp-install", "`"$proj`"")
+	Check "--mcp-install is idempotent" ($r.Code -eq 0 -and $r.Out -like "*Already configured*")
+	Set-Content -Path (Join-Path $proj ".mcp.json") -Value '{ "mcpServers": { "other": { "command": "x" } } }'
+	$r = Invoke-Install @("--mcp-install", "`"$proj`"")
+	$cfg = Get-Content -Raw (Join-Path $proj ".mcp.json") | ConvertFrom-Json
+	Check "--mcp-install keeps the other servers of an existing file" ($r.Code -eq 0 -and $cfg.mcpServers.other.command -eq "x" -and $cfg.mcpServers.mesen.command -eq $Exe)
+	$r = Invoke-Install @("--mcp-install", "`"$proj`"", "--client", "vscode", "--http", "--port", "9123", "--token", "T0K")
+	$cfg = Get-Content -Raw (Join-Path $proj ".vscode\mcp.json") | ConvertFrom-Json
+	Check "--mcp-install --client vscode --http writes servers.mesen with url and token" ($r.Code -eq 0 -and $cfg.servers.mesen.url -eq "http://127.0.0.1:9123/mcp" -and $cfg.servers.mesen.headers.Authorization -eq "Bearer T0K" -and $r.Out -like "*token*")
+	$r = Invoke-Install @("--mcp-install", "`"$proj`"", "--client", "gemini", "--dry-run")
+	Check "--mcp-install --dry-run prints the file and writes nothing" ($r.Code -eq 0 -and $r.Out -like "*Would write*" -and -not (Test-Path (Join-Path $proj ".gemini")))
+	New-Item -ItemType Directory -Force (Join-Path $proj ".cursor") | Out-Null
+	Set-Content -Path (Join-Path $proj ".cursor\mcp.json") -Value "not json"
+	$r = Invoke-Install @("--mcp-install", "`"$proj`"", "--client", "cursor")
+	Check "--mcp-install refuses to overwrite an invalid file" ($r.Code -eq 1 -and $r.Err -like "*left untouched*" -and (Get-Content -Raw (Join-Path $proj ".cursor\mcp.json")).Trim() -eq "not json") ($r.Err)
+	Check "--mcp-install with an unknown client exits with 2" ((Invoke-Install @("--mcp-install", "`"$proj`"", "--client", "nope")).Code -eq 2)
+	$r = Invoke-Install @("--mcp-install", "`"$(Join-Path $work 'missing_dir')`"")
+	Check "--mcp-install with a missing folder exits with 1" ($r.Code -eq 1 -and $r.Err -like "*does not exist*")
+
 	# ---- generated docs are up to date ---------------------------------------------------------------------
 	Write-Host "[generated agent docs]"
 	$genPort = $Port + 7

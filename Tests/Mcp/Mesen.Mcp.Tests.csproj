@@ -20,6 +20,7 @@
     <Compile Include="..\..\UI\Mcp\McpMemoryDiff.cs" Link="Linked\McpMemoryDiff.cs" />
     <Compile Include="..\..\UI\Mcp\McpClientConfigs.cs" Link="Linked\McpClientConfigs.cs" />
     <Compile Include="..\..\UI\Mcp\McpDocs.cs" Link="Linked\McpDocs.cs" />
+    <Compile Include="..\..\UI\Mcp\McpInstall.cs" Link="Linked\McpInstall.cs" />
   </ItemGroup>
 
   <ItemGroup>

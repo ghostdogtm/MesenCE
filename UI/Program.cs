@@ -50,6 +50,11 @@ namespace Mesen
 				return 0;
 			}
 
+			if(Mesen.Mcp.McpInstall.IsInstallCommand(args)) {
+				//Writes the MCP configuration of an AI agent; needs no settings, core or window
+				return Mesen.Mcp.McpInstallCommand.Run(args, Program.OriginalFolder, Program.ExePath);
+			}
+
 			Environment.CurrentDirectory = ConfigManager.HomeFolder;
 
 			if(!File.Exists(ConfigManager.GetConfigFile())) {

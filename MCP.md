@@ -41,6 +41,14 @@ Preferences > MCP has a client selector (Claude Code, Claude Desktop, Cursor, VS
 If a token is set (`--mcp-token=SECRET` or the Preferences field), the client must send `Authorization: Bearer SECRET`.
 Formats below follow the clients' documentation (checked in December 2026); only Claude Code was run against this server.
 
+**One-step setup (project configuration file).** Mesen can write the agent's configuration itself, merged with the servers already in the file:
+
+```
+Mesen.exe --mcp-install [folder] [--client claude-code|vscode|cursor|gemini] [--http [--port N] [--token SECRET]] [--name mesen] [--dry-run]
+```
+
+Without options it adds a stdio entry (`Mesen.exe --mcp`) to `.mcp.json` of the folder (default: the current folder), so the agent starts its own headless Mesen and nothing has to be running. `--http` points the entry at the server of a running Mesen instead. The files are `.mcp.json` (Claude Code), `.vscode/mcp.json`, `.cursor/mcp.json` and `.gemini/settings.json`. Other servers and keys in the file are kept (comments are not); an invalid file is never overwritten; running it twice changes nothing; `--dry-run` only prints. The same is available in Preferences > MCP ("Add to project..."). Start a new agent session in that folder afterwards; Claude Code asks once to approve the project server. Codex CLI and Claude Desktop keep one global file, so use the snippets below for them.
+
 **Claude Code**
 
 ```
