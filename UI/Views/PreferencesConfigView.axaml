@@ -237,6 +237,13 @@
 						</StackPanel>
 						<TextBox Text="{Binding McpCommand}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="170" FontFamily="Consolas, Menlo, monospace" />
 					</c:OptionSection>
+
+					<c:OptionSection Header="{l:Translate lblMcpInstall}">
+						<TextBlock Text="{l:Translate lblMcpInstallDescription}" TextWrapping="Wrap" Margin="0 0 0 5" />
+						<CheckBox Content="{l:Translate chkMcpInstallHttp}" IsChecked="{Binding McpInstallHttp}" />
+						<Button Content="{l:Translate btnMcpInstall}" Command="{Binding InstallMcpToProjectCommand}" HorizontalAlignment="Left" Margin="0 5 0 0" />
+						<TextBlock Text="{Binding McpInstallResult}" TextWrapping="Wrap" Margin="0 5 0 0" />
+					</c:OptionSection>
 				</StackPanel>
 			</ScrollViewer>
 		</TabItem>
