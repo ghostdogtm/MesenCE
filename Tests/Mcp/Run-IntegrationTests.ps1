@@ -57,6 +57,160 @@ function Invoke-Tool([string]$name, $arguments = @{}) {
 function Get-Text($r) { return ($r.result.content | Where-Object { $_.type -eq "text" } | ForEach-Object { $_.text }) -join "`n" }
 function Get-Json($r) { return (Get-Text $r) | ConvertFrom-Json }
 
+# ---- FC-LINK: two Famicoms connected through their expansion ports ----------------------------------------
+# link_test.nes (Tests\Mcp\FcLink, built by Build.ps1) exchanges bytes over the cable and reports in RAM:
+# $01 role (1 master, 2 slave, 3 loopback), $02 state (2 running, 3 no partner), $03-05 bytes, $06 errors, $08 timeouts,
+# $0B/$0C joypads, $0D handshakes, $0F failed handshakes, $10 lines at boot.
+function Get-LinkRam([int]$console = 1) {
+	$h = (Get-Json (Invoke-Tool "read_memory" @{ type = "NesInternalRam"; address = 0; length = 18; console = $console })).hex -split " "
+	$b = $h | ForEach-Object { [Convert]::ToInt32($_, 16) }
+	[pscustomobject]@{
+		Role = $b[1]; State = $b[2]; Bytes = $b[3] + 256 * $b[4] + 65536 * $b[5]; Errors = $b[6] + 256 * $b[7]; Timeouts = $b[8] + 256 * $b[9]
+		Pad1 = $b[11]; Pad2 = $b[12]; Handshakes = $b[13]; Retries = $b[15]; Boot = $b[16]; Hex = ($h[1..15] -join " ")
+	}
+}
+function Invoke-LinkLoad([string]$mode, [int]$offset = 0, [int]$master = 1, [string]$path = $linkRom) {
+	Invoke-Tool "load_rom" @{ path = $path; fc_link = $mode; fc_link_offset = $offset; fc_link_master = $master }
+}
+function Invoke-LinkBytes([int]$count) {
+	Invoke-Tool "run_until" @{ max_frames = 3000; conditions = @(@{ type = "NesInternalRam"; address = 3; size = 2; op = "ge"; value = $count }) }
+}
+
+function Test-FcLink {
+	Write-Host "[fc-link]"
+	$linkRom = Join-Path $PSScriptRoot "FcLink\link_test.nes"
+	$tools = (Invoke-Mcp "tools/list").result.tools
+	Check "get_link_status is registered and read-only" (@($tools | Where-Object { $_.name -eq "get_link_status" -and $_.annotations.readOnlyHint }).Count -eq 1)
+
+	# loopback plug: every byte value comes back unchanged
+	Invoke-LinkLoad "loopback" | Out-Null
+	Invoke-LinkBytes 600 | Out-Null
+	$a = Get-LinkRam
+	Check "loopback: the plug is recognized and 256 byte values come back unchanged" ($a.Role -eq 3 -and $a.Bytes -ge 600 -and $a.Errors -eq 0 -and $a.Timeouts -eq 0) $a.Hex
+	$s = Get-Json (Invoke-Tool "get_link_status")
+	Check "get_link_status: loopback has one console" ($s.mode -eq "loopback" -and @($s.consoles).Count -eq 1 -and $s.consoles[0].role -eq "master")
+	$r = Invoke-Tool "read_memory" @{ type = "NesInternalRam"; address = 0; console = 2 }
+	Check "read_memory console=2 in loopback is an error" ($r.result.isError -eq $true)
+
+	# two consoles, different power-on delays
+	foreach ($offset in 0, 1, 7, 14890, 29000) {
+		Invoke-LinkLoad "two_consoles" $offset | Out-Null
+		Invoke-LinkBytes 10000 | Out-Null
+		$a = Get-LinkRam 1; $b = Get-LinkRam 2
+		Check "two consoles, offset $offset : 10000 bytes without errors or timeouts" ($a.Role -eq 1 -and $b.Role -eq 2 -and $a.Bytes -ge 10000 -and $b.Bytes -ge 9990 -and ($a.Errors + $a.Timeouts + $b.Errors + $b.Timeouts) -eq 0 -and $a.Handshakes -eq 1 -and $b.Handshakes -eq 1) "($($a.Hex) / $($b.Hex))"
+	}
+	$s = Get-Json (Invoke-Tool "get_link_status" @{ trace = 20 })
+	$cycles = @($s.trace | ForEach-Object { $_.cycle })
+	Check "get_link_status: two consoles with roles, delay and a trace in time order" ($s.mode -eq "two_consoles" -and $s.offset_cycles -eq 29000 -and $s.consoles[0].role -eq "master" -and $s.consoles[1].role -eq "slave" -and $cycles.Count -eq 20 -and (($cycles | Sort-Object) -join ",") -eq ($cycles -join ",") -and @($s.trace | Where-Object { $_.console -eq 2 }).Count -gt 0) ($s | ConvertTo-Json -Compress -Depth 4)
+	$r = Invoke-Tool "get_link_status" @{ trace = 100000 }
+	Check "get_link_status rejects a too long trace" ($r.result.isError -eq $true)
+
+	Invoke-LinkLoad "two_consoles" 14890 2 | Out-Null
+	Invoke-LinkBytes 2000 | Out-Null
+	$a = Get-LinkRam 1; $b = Get-LinkRam 2
+	Check "fc_link_master=2: the second console is the master" ($a.Role -eq 2 -and $b.Role -eq 1 -and $a.Bytes -ge 2000 -and ($a.Errors + $a.Timeouts + $b.Errors + $b.Timeouts) -eq 0) "($($a.Hex) / $($b.Hex))"
+	$r = Invoke-Tool "load_rom" @{ path = $linkRom }
+	Check "load_rom without fc_link keeps the cable settings" ((Get-Json (Invoke-Tool "get_link_status")).consoles[1].role -eq "master")
+
+	# no cable
+	Invoke-LinkLoad "off" | Out-Null
+	Invoke-Tool "run_frames" @{ frames = 300 } | Out-Null
+	$a = Get-LinkRam
+	Check "without the cable the ROM sees 000, keeps trying and does not hang" ($a.Boot -eq 0 -and $a.State -eq 3 -and $a.Bytes -eq 0 -and $a.Retries -gt 0) $a.Hex
+	Check "get_link_status without a cable reports off" ((Get-Json (Invoke-Tool "get_link_status")).mode -eq "off")
+	$r = Invoke-Tool "read_memory" @{ type = "NesInternalRam"; address = 0; console = 2 }
+	Check "read_memory console=2 without the cable is an error" ($r.result.isError -eq $true)
+
+	# save state in the middle of the traffic, both consoles come back exactly
+	Invoke-LinkLoad "two_consoles" 7 | Out-Null
+	Invoke-Tool "run_frames" @{ frames = 100 } | Out-Null
+	Invoke-Tool "save_state" @{ slot = "link" } | Out-Null
+	Invoke-Tool "run_frames" @{ frames = 300 } | Out-Null
+	$first = (Get-LinkRam 1).Hex + " / " + (Get-LinkRam 2).Hex
+	Invoke-Tool "load_state" @{ slot = "link" } | Out-Null
+	Invoke-Tool "run_frames" @{ frames = 300 } | Out-Null
+	$second = (Get-LinkRam 1).Hex + " / " + (Get-LinkRam 2).Hex
+	Check "a state saved mid-transfer replays identically on both consoles" ($first -eq $second) "($first) vs ($second)"
+
+	Invoke-Tool "reset" | Out-Null
+	Invoke-Tool "run_frames" @{ frames = 100 } | Out-Null
+	$a = Get-LinkRam 1; $b = Get-LinkRam 2
+	Check "after a reset both consoles shake hands again" ($a.Handshakes -eq 1 -and $b.Handshakes -eq 1 -and $a.Bytes -gt 0 -and ($a.Errors + $a.Timeouts + $b.Errors + $b.Timeouts) -eq 0) "($($a.Hex) / $($b.Hex))"
+
+	# each console has its own player
+	Invoke-Tool "set_input" @{ buttons = @("a"); frames = 5; port = 0 } | Out-Null
+	$a = Get-LinkRam 1; $b = Get-LinkRam 2
+	Check "set_input port 0 reaches only the first console" ($a.Pad1 -eq 128 -and $b.Pad1 -eq 0 -and $a.Pad2 -eq 0) "($($a.Hex) / $($b.Hex))"
+	Invoke-Tool "run_frames" @{ frames = 3 } | Out-Null
+	$h0 = (Get-Json (Invoke-Tool "get_screen_hash")).hash
+	Invoke-Tool "set_input" @{ buttons = @("a"); frames = 5; port = 1 } | Out-Null
+	$a = Get-LinkRam 1; $b = Get-LinkRam 2
+	Check "set_input port 1 reaches only the second console" ($a.Pad1 -eq 0 -and $a.Pad2 -eq 0 -and $b.Pad1 -eq 128) "($($a.Hex) / $($b.Hex))"
+	Check "get_screen_hash includes the second screen" ((Get-Json (Invoke-Tool "get_screen_hash")).hash -ne $h0)
+	$img = @((Invoke-Tool "screenshot").result.content | Where-Object { $_.type -eq "image" })
+	$png = [Convert]::FromBase64String($img[0].data)
+	Check "screenshot shows both screens side by side" (($png[18] * 256 + $png[19]) -eq 512)
+
+	# movies remember the cable
+	$mmo = Join-Path $work "link.mmo"
+	Invoke-LinkLoad "two_consoles" 29000 | Out-Null
+	Invoke-Tool "movie_record" @{ path = $mmo; from = "power_on" } | Out-Null
+	Invoke-Tool "run_frames" @{ frames = 30 } | Out-Null
+	Invoke-Tool "set_input" @{ buttons = @("b"); frames = 10; port = 1 } | Out-Null
+	Invoke-Tool "run_frames" @{ frames = 30 } | Out-Null
+	Invoke-Tool "movie_stop" | Out-Null
+	$recorded = (Get-LinkRam 1).Hex + " / " + (Get-LinkRam 2).Hex
+	Invoke-LinkLoad "off" | Out-Null
+	Invoke-Tool "movie_play" @{ path = $mmo } | Out-Null
+	Invoke-Tool "run_frames" @{ frames = 70 } | Out-Null
+	$s = Get-Json (Invoke-Tool "get_link_status")
+	$played = (Get-LinkRam 1).Hex + " / " + (Get-LinkRam 2).Hex
+	Check "a movie turns the cable on by itself and replays identically" ($s.mode -eq "two_consoles" -and $s.offset_cycles -eq 29000 -and $played -eq $recorded) "($recorded) vs ($played)"
+	Invoke-Tool "movie_stop" | Out-Null
+
+	# states of one and two consoles are not interchangeable
+	$twoState = Join-Path $work "two.mss"; $oneState = Join-Path $work "one.mss"
+	Invoke-LinkLoad "two_consoles" | Out-Null
+	Invoke-Tool "run_frames" @{ frames = 30 } | Out-Null
+	Invoke-Tool "save_state" @{ path = $twoState } | Out-Null
+	Invoke-LinkLoad "off" | Out-Null
+	Invoke-Tool "run_frames" @{ frames = 60 } | Out-Null
+	Invoke-Tool "save_state" @{ path = $oneState } | Out-Null
+	$r = Invoke-Tool "load_state" @{ path = $twoState }
+	Check "load_state of a two-console state into one console is an error" ($r.result.isError -eq $true -and (Get-Json (Invoke-Tool "get_status")).frame_count -ge 60)
+	Invoke-LinkLoad "two_consoles" | Out-Null
+	$r = Invoke-Tool "load_state" @{ path = $oneState }
+	Check "load_state of a one-console state into two consoles is an error" ($r.result.isError -eq $true)
+
+	# battery-backed memory: one file per console
+	$battRom = Join-Path $work ("linkbatt" + [Guid]::NewGuid().ToString("N") + ".nes")
+	$bytes = [IO.File]::ReadAllBytes($linkRom); $bytes[6] = $bytes[6] -bor 2; [IO.File]::WriteAllBytes($battRom, $bytes)
+	Invoke-LinkLoad "two_consoles" 0 1 $battRom | Out-Null
+	Invoke-Tool "run_frames" @{ frames = 60 } | Out-Null
+	Invoke-LinkLoad "off" | Out-Null
+	$saveBase = Join-Path (Split-Path $Exe) ("Saves\NES\" + [IO.Path]::GetFileNameWithoutExtension($battRom))
+	$ok = (Test-Path "$saveBase.sav") -and (Test-Path "$saveBase.p2.sav")
+	if ($ok) {
+		$ok = [IO.File]::ReadAllBytes("$saveBase.sav")[1] -eq 1 -and [IO.File]::ReadAllBytes("$saveBase.p2.sav")[1] -eq 2
+	}
+	Check "battery memory is saved per console (.sav and .p2.sav)" $ok
+	Remove-Item "$saveBase.sav", "$saveBase.p2.sav" -ErrorAction SilentlyContinue
+
+	# errors
+	foreach ($bad in @{ fc_link = "usb" }, @{ fc_link_master = 3 }, @{ fc_link_offset = -1 }) {
+		$r = Invoke-Tool "load_rom" (@{ path = $linkRom } + $bad)
+		Check "load_rom rejects $($bad.Keys) = $($bad.Values)" ($r.result.isError -eq $true)
+	}
+	$r = Invoke-LinkLoad "two_consoles" 0 1 $gbRom
+	Check "load_rom with fc_link on a Game Boy ROM is an error" ($r.result.isError -eq $true)
+	Invoke-Tool "load_rom" @{ path = $linkRom } | Out-Null
+	Check "the failed load restored the previous cable setting" ((Get-Json (Invoke-Tool "get_link_status")).mode -eq "off")
+	Invoke-LinkLoad "two_consoles" | Out-Null
+	$r = Invoke-Tool "read_memory" @{ type = "NesPrgRom"; address = 0; console = 2 }
+	Check "read_memory console=2 only reads NesMemory and NesInternalRam" ($r.result.isError -eq $true)
+	Invoke-LinkLoad "off" | Out-Null
+}
+
 # ---- shared scenario ------------------------------------------------------------------------------------
 function Test-Scenario([string]$label) {
 	Write-Host "[$label]"
@@ -1126,6 +1280,7 @@ try {
 			$t.Result | ConvertFrom-Json
 		}
 		Test-Scenario "stdio headless"
+		Test-FcLink
 		Check "stdio stdout contained only JSON-RPC lines" (@($script:stdioLines | Where-Object { -not $_.StartsWith('{"jsonrpc"') }).Count -eq 0)
 		# progress over stdio: a notification line arrives before the response of the call that carried a progressToken
 		$sp.StandardInput.WriteLine((New-Request "tools/call" @{ name = "load_rom"; arguments = @{ path = $padRom } })); $sp.StandardInput.Flush()

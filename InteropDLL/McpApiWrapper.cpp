@@ -9,6 +9,10 @@
 #include "Core/Shared/IControllerHub.h"
 #include "Core/Debugger/DebugTypes.h"
 #include "Core/Debugger/DebugUtilities.h"
+#include "Core/NES/NesConsole.h"
+#include "Core/NES/NesCpu.h"
+#include "Core/NES/BaseNesPpu.h"
+#include "Core/NES/Input/FcLinkCable.h"
 #include <algorithm>
 #include <map>
 #include <mutex>
@@ -299,6 +303,95 @@ extern "C"
 		return (int32_t)length;
 	}
 
+	//FC-LINK cable state as sent to the MCP server; layouts must match UI/Mcp/McpNative.cs
+	struct McpFcLinkConsole
+	{
+		int64_t Cycle;
+		uint32_t ProgramCounter;
+		uint8_t Out;
+		uint8_t InputLines;
+		uint8_t Master;
+		uint8_t Reserved;
+	};
+
+	struct McpFcLinkStatus
+	{
+		int32_t Mode;
+		int32_t ConsoleCount;
+		int64_t StartOffset;
+		McpFcLinkConsole Consoles[2];
+	};
+
+	struct McpFcLinkEdge
+	{
+		int64_t Cycle;
+		int64_t Out;
+	};
+
+	//Console 1 or 2 of the running NES game, nullptr when there is none
+	static NesConsole* GetNesConsole(uint32_t number)
+	{
+		shared_ptr<IConsole> console = _emu->GetConsole();
+		NesConsole* nes = dynamic_cast<NesConsole*>(console.get());
+		if(!nes || number < 1 || number > 2) {
+			return nullptr;
+		}
+		return number == 1 ? nes : nes->GetVsSubConsole();
+	}
+
+	DllExport void __stdcall McpGetFcLinkStatus(McpFcLinkStatus* status)
+	{
+		*status = {};
+		auto lock = _emu->AcquireLock();
+		NesConsole* main = GetNesConsole(1);
+		if(!main || main->GetFcLinkMode() == FcLinkMode::Disabled) {
+			return;
+		}
+
+		status->Mode = (int32_t)main->GetFcLinkMode();
+		status->ConsoleCount = main->GetFcLinkMode() == FcLinkMode::TwoConsoles ? 2 : 1;
+		for(int i = 0; i < status->ConsoleCount; i++) {
+			NesConsole* console = GetNesConsole(i + 1);
+			FcLinkCable* cable = console->GetFcLinkCable();
+			McpFcLinkConsole& out = status->Consoles[i];
+			out.Cycle = cable->GetTime();
+			out.ProgramCounter = console->GetCpu()->GetState().PC;
+			out.Out = cable->GetOut();
+			out.InputLines = cable->GetInputLines(out.Cycle);
+			out.Master = cable->IsMaster() ? 1 : 0;
+			status->StartOffset = std::max(status->StartOffset, cable->GetTimeOffset());
+		}
+	}
+
+	//Last output changes of one end of the cable, oldest first. Returns the number of entries written.
+	DllExport int32_t __stdcall McpGetFcLinkTrace(uint32_t consoleNumber, McpFcLinkEdge* edges, uint32_t maxCount)
+	{
+		auto lock = _emu->AcquireLock();
+		NesConsole* console = GetNesConsole(consoleNumber);
+		if(!console || !console->GetFcLinkCable()) {
+			return 0;
+		}
+		vector<FcLinkCable::Edge> trace = console->GetFcLinkCable()->GetTrace(maxCount);
+		for(size_t i = 0; i < trace.size(); i++) {
+			edges[i] = { trace[i].Time, trace[i].Out };
+		}
+		return (int32_t)trace.size();
+	}
+
+	//Reads the second console's CPU address space without side effects. Returns -1 when there is no second console.
+	DllExport int32_t __stdcall McpReadSecondConsole(uint32_t start, uint32_t length, uint8_t* output)
+	{
+		auto lock = _emu->AcquireLock();
+		NesConsole* console = GetNesConsole(2);
+		if(!console) {
+			return -1;
+		}
+		for(uint32_t i = 0; i < length; i++) {
+			output[i] = console->DebugRead((uint16_t)(start + i));
+		}
+		return (int32_t)length;
+	}
+
 	//FNV-1a 64 hash of the raw PPU frame buffer (what the console rendered, before the video filter): cheap enough to call after every frame.
 	//Returns 0 when there is no game or no frame yet.
 	DllExport uint64_t __stdcall McpGetFrameHash()
@@ -314,6 +407,16 @@ extern "C"
 		uint64_t hash = 14695981039346656037ULL;
 		for(uint32_t i = 0; i < frame.FrameBufferSize; i++) {
 			hash = (hash ^ frame.FrameBuffer[i]) * 1099511628211ULL;
+		}
+
+		//Include the screen of the second NES console (FC-LINK, Vs. DualSystem): its last finished frame
+		NesConsole* nes = dynamic_cast<NesConsole*>(console.get());
+		if(nes && nes->GetVsSubConsole()) {
+			BaseNesPpu* ppu = nes->GetVsSubConsole()->GetPpu();
+			uint8_t* second = (uint8_t*)ppu->GetScreenBuffer(ppu->GetCurrentScanline() < 240);
+			for(uint32_t i = 0; i < frame.FrameBufferSize; i++) {
+				hash = (hash ^ second[i]) * 1099511628211ULL;
+			}
 		}
 		return hash;
 	}
@@ -341,6 +444,11 @@ extern "C"
 	}
 
 	//Loads the named slot. Returns false if it doesn't exist or the state can't be loaded.
+	DllExport bool __stdcall McpLoadStateFile(const char* path)
+	{
+		return _emu->GetSaveStateManager()->LoadState(string(path));
+	}
+
 	DllExport bool __stdcall McpLoadStateSlot(const char* name)
 	{
 		string data;

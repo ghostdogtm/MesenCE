@@ -8,6 +8,28 @@ public class McpArgsTests
 {
 	private static JsonObject Args(string json) => (JsonObject)JsonNode.Parse(json)!;
 
+	[Fact]
+	public void GetChoice_ReturnsTheIndexOrNullAndRejectsOtherValues()
+	{
+		Assert.Null(Args("{}").GetChoice("fc_link", "off", "loopback", "two_consoles"));
+		Assert.Equal(0, Args("""{"fc_link":"off"}""").GetChoice("fc_link", "off", "loopback", "two_consoles"));
+		Assert.Equal(2, Args("""{"fc_link":"Two_Consoles"}""").GetChoice("fc_link", "off", "loopback", "two_consoles"));
+		McpToolException error = Assert.Throws<McpToolException>(() => Args("""{"fc_link":"usb"}""").GetChoice("fc_link", "off", "loopback"));
+		Assert.Contains("off, loopback", error.Message);
+		Assert.Throws<McpToolException>(() => Args("""{"fc_link":1}""").GetChoice("fc_link", "off", "loopback"));
+	}
+
+	[Fact]
+	public void GetOptionalInt_ReturnsNullWhenMissingAndChecksTheRange()
+	{
+		Assert.Null(Args("{}").GetOptionalInt("n", 0, 10));
+		Assert.Equal(10, Args("""{"n":10}""").GetOptionalInt("n", 0, 10));
+		Assert.Equal(16, Args("""{"n":"$10"}""").GetOptionalInt("n", 0, 100));
+		Assert.Throws<McpToolException>(() => Args("""{"n":-1}""").GetOptionalInt("n", 0, 10));
+		Assert.Throws<McpToolException>(() => Args("""{"n":11}""").GetOptionalInt("n", 0, 10));
+		Assert.Throws<McpToolException>(() => Args("""{"n":"abc"}""").GetOptionalInt("n", 0, 10));
+	}
+
 	[Theory]
 	[InlineData("255", 255)]
 	[InlineData("0xFF", 255)]

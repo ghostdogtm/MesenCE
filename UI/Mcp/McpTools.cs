@@ -23,6 +23,7 @@ public static class McpTools
 		McpDebugTools.RegisterAll(server);
 		McpBreakTools.RegisterAll(server);
 		McpScriptTools.RegisterAll(server);
+		McpFcLinkTools.RegisterAll(server);
 		McpRecordTools.RegisterAll(server);
 		McpTraceTools.RegisterAll(server);
 		McpMovieCheatTools.RegisterAll(server);
@@ -42,7 +43,7 @@ public static class McpTools
 			McpArgs.Schema(), GetStatus);
 
 		Add(server, "load_rom", "Loads a ROM file (NES, SNES, Game Boy, GBA, PC Engine, SMS/GG, WonderSwan; also .zip/.7z). The emulator is left paused.",
-			McpArgs.Schema(new McpParam("path", "string", "Absolute path to the ROM file.", true)), LoadRom);
+			McpArgs.Schema(new[] { new McpParam("path", "string", "Absolute path to the ROM file.", true) }.Concat(McpFcLinkTools.LoadRomParams()).ToArray()), LoadRom);
 
 		Add(server, "pause", "Pauses emulation.", McpArgs.Schema(), _ => {
 			McpEmulation.EnsureRomLoaded();
@@ -133,7 +134,9 @@ public static class McpTools
 				if(!File.Exists(path)) {
 					throw new McpToolException("File not found: " + path);
 				}
-				EmuApi.LoadStateFile(path);
+				if(!McpNative.McpLoadStateFile(path)) {
+					throw new McpToolException($"Could not load '{path}': not a save state of this game and console setup (see get_log).");
+				}
 				return StatusResult();
 			});
 
@@ -180,7 +183,8 @@ public static class McpTools
 			McpArgs.Schema(
 				new McpParam("type", "string", "Memory type name, e.g. NesMemory (CPU bus), NesInternalRam, NesPrgRom, SnesMemory.", true),
 				new McpParam("address", "integer", "Start address (number, or string like \"0x2000\" / \"$2000\").", true),
-				new McpParam("length", "integer", "Number of bytes (default 1, max " + MaxReadLength + ").")),
+				new McpParam("length", "integer", "Number of bytes (default 1, max " + MaxReadLength + ")."),
+				new McpParam("console", "integer", "1 (default) or 2: the second Famicom of an FC-LINK cable (NesMemory and NesInternalRam only).")),
 			ReadMemory);
 
 		Add(server, "write_memory", "Writes bytes to a memory region.",
@@ -424,7 +428,16 @@ public static class McpTools
 
 	private static McpToolResult LoadRom(JsonObject args)
 	{
-		McpEmulation.LoadRom(Path.GetFullPath(args.GetString("path")));
+		string path = Path.GetFullPath(args.GetString("path"));
+		McpFcLinkTools.Options fcLink = McpFcLinkTools.Parse(args);
+		McpFcLinkTools.Options previous = McpFcLinkTools.Apply(fcLink);
+		try {
+			McpEmulation.LoadRom(path);
+			McpFcLinkTools.EnsureConnected(fcLink);
+		} catch(McpToolException) {
+			McpFcLinkTools.Apply(previous);
+			throw;
+		}
 		return StatusResult();
 	}
 
@@ -503,7 +516,7 @@ public static class McpTools
 			throw new McpToolException($"'length' must be between 1 and {MaxReadLength}.");
 		}
 
-		byte[] data = ReadBlock(type, address, length);
+		byte[] data = args.GetOptionalInt("console", 1, 2) == 2 ? McpFcLinkTools.ReadSecondConsole(type, address, length) : ReadBlock(type, address, length);
 		return McpToolResult.Json(new JsonObject {
 			["type"] = type.ToString(),
 			["address"] = address,

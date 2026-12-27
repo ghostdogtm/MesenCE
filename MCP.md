@@ -128,6 +128,10 @@ Emulation: `get_status` (also `debugger_active`, `max_speed`), `load_rom`, `paus
 fast-forward on/off, it stays until changed), `run_frames`, `reset`, `power_cycle`, `screenshot` (PNG image),
 `save_state` / `load_state` (a file `path`, or a named in-memory `slot`: up to 64 slots, cleared by `load_rom`; `list_state_slots`, `delete_state_slot`), `get_log`.
 
+FC-LINK (link cable between two Famicoms, see [docs/agents/fc-link.md](docs/agents/fc-link.md)): `load_rom` takes `fc_link`
+(`off`, `loopback`, `two_consoles`), `fc_link_offset` and `fc_link_master`; `get_link_status` shows both ends of the cable and a
+trace of the line changes; `read_memory` takes `console: 2`; `set_input` port 1 drives the second console.
+
 Input: `set_input` (`buttons`: a, b, x, y, l, r, up, down, left, right, select, start; `port`; `frames`). Names follow the
 debugger's input overrides on every console (e.g. PC Engine: a = I, b = II, start = Run; SMS: start = Pause).
 Instead of `buttons`, `sequence` takes up to 1000 steps `{buttons, frames, port}` that run one after another in a single call

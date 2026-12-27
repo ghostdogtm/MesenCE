@@ -12,6 +12,7 @@ through the MCP tools `read_doc` / `search_docs`, and as MCP resources `mesen://
 | Know what a tool does and which arguments it takes | [reference/mcp-tools.md](reference/mcp-tools.md) (every tool, generated) |
 | Do a typical job (find a variable, trace a routine, playtest, hunt text...) | [recipes.md](recipes.md) |
 | Write a Lua script (callbacks, drawing, memory access) | [lua-guide.md](lua-guide.md), then [reference/lua-api.md](reference/lua-api.md) (every function and enum) |
+| Emulate the FC-LINK cable between two Famicoms (or write a game that uses it) | [fc-link.md](fc-link.md) |
 | Write a breakpoint condition or `evaluate` expression | [expressions.md](expressions.md), tokens per CPU in [reference/expression-tokens.md](reference/expression-tokens.md) |
 | Know a console's memory map, registers, memory type names | `consoles/nes.md`, `snes.md`, `gb.md`, `gba.md`, `pce.md`, `sms.md`, `ws.md` |
 | Connect a client / start the server | `MCP.md` in the repository root |

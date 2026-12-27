@@ -68,6 +68,34 @@ public static class McpArgs
 		}
 	}
 
+	/// <summary>Optional string argument limited to the given values (case-insensitive): index of the value, null when missing.</summary>
+	public static int? GetChoice(this JsonObject args, string name, params string[] choices)
+	{
+		if(args[name] == null) {
+			return null;
+		}
+		string value = args.GetString(name);
+		for(int i = 0; i < choices.Length; i++) {
+			if(string.Equals(choices[i], value, StringComparison.OrdinalIgnoreCase)) {
+				return i;
+			}
+		}
+		throw new McpToolException($"Argument '{name}' must be one of: {string.Join(", ", choices)}.");
+	}
+
+	/// <summary>Optional integer argument limited to a range: null when missing.</summary>
+	public static long? GetOptionalInt(this JsonObject args, string name, long min, long max)
+	{
+		if(args[name] == null) {
+			return null;
+		}
+		long value = args.GetInt(name);
+		if(value < min || value > max) {
+			throw new McpToolException($"Argument '{name}' must be between {min} and {max}.");
+		}
+		return value;
+	}
+
 	/// <summary>Reads an integer given either as a JSON number or as a string ("123", "0x2000", "$2000").</summary>
 	public static long GetInt(this JsonObject args, string name, long? defaultValue = null)
 	{

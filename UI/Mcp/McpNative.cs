@@ -24,6 +24,41 @@ internal static class McpNative
 	/// <summary>Hash of the raw PPU frame buffer; changes whenever the picture changes. 0 when no game runs.</summary>
 	[DllImport(DllPath)] public static extern UInt64 McpGetFrameHash();
 
+	/// <summary>One end of the FC-LINK cable (layout of McpFcLinkConsole in McpApiWrapper.cpp).</summary>
+	[StructLayout(LayoutKind.Sequential)]
+	public struct FcLinkConsole
+	{
+		public Int64 Cycle;
+		public UInt32 ProgramCounter;
+		public byte Out;
+		public byte InputLines;
+		public byte Master;
+		public byte Reserved;
+	}
+
+	[StructLayout(LayoutKind.Sequential)]
+	public struct FcLinkStatus
+	{
+		public Int32 Mode;
+		public Int32 ConsoleCount;
+		public Int64 StartOffset;
+		public FcLinkConsole Console1;
+		public FcLinkConsole Console2;
+	}
+
+	[StructLayout(LayoutKind.Sequential)]
+	public struct FcLinkEdge
+	{
+		public Int64 Cycle;
+		public Int64 Out;
+	}
+
+	/// <summary>State of the FC-LINK cable; Mode 0 when the loaded game has none.</summary>
+	[DllImport(DllPath)] public static extern void McpGetFcLinkStatus(out FcLinkStatus status);
+	[DllImport(DllPath)] public static extern Int32 McpGetFcLinkTrace(UInt32 consoleNumber, [In, Out] FcLinkEdge[] edges, UInt32 maxCount);
+	/// <summary>Reads the second NES console's CPU address space; -1 when there is no second console.</summary>
+	[DllImport(DllPath)] public static extern Int32 McpReadSecondConsole(UInt32 start, UInt32 length, [In, Out] byte[] output);
+
 	[DllImport(DllPath)] private static extern Int32 McpReadCpuMemory(MemoryType type, UInt32 start, UInt32 length, [In, Out] byte[] output);
 	[DllImport(DllPath)] private static extern Int32 McpWriteCpuMemory(MemoryType type, UInt32 start, [In] byte[] data, UInt32 length);
 
@@ -50,6 +85,8 @@ internal static class McpNative
 
 	//Save states kept in memory by name (InteropDLL/McpApiWrapper.cpp)
 	[DllImport(DllPath)] [return: MarshalAs(UnmanagedType.I1)] public static extern bool McpSaveStateSlot([MarshalAs(UnmanagedType.LPUTF8Str)] string name);
+	/// <summary>Like EmuApi.LoadStateFile, but returns false when the state is invalid or does not fit the loaded game.</summary>
+	[DllImport(DllPath)] [return: MarshalAs(UnmanagedType.I1)] public static extern bool McpLoadStateFile([MarshalAs(UnmanagedType.LPUTF8Str)] string path);
 	[DllImport(DllPath)] [return: MarshalAs(UnmanagedType.I1)] public static extern bool McpLoadStateSlot([MarshalAs(UnmanagedType.LPUTF8Str)] string name);
 	/// <summary>Deletes a slot, or all of them when the name is empty. Returns how many were deleted.</summary>
 	[DllImport(DllPath)] public static extern Int32 McpDeleteStateSlot([MarshalAs(UnmanagedType.LPUTF8Str)] string name);

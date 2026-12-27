@@ -14,7 +14,7 @@ internal static class McpToolHints
 		"get_status", "list_memory_types", "read_memory", "screenshot", "get_screen_hash", "get_screen_text", "get_palette", "get_sprites",
 		"get_tilemap", "get_watch", "memory_search_results", "list_state_slots", "get_log", "get_script_log", "get_events", "get_cheats",
 		"get_movie_state", "get_labels", "list_breakpoints", "disassemble", "evaluate", "get_cpu_state", "get_pc", "get_callstack",
-		"get_trace", "get_access_counts", "get_profile", "get_cdl_stats", "search_bytes", "memory_diff", "list_snapshots", "search_docs", "read_doc"
+		"get_trace", "get_link_status", "get_access_counts", "get_profile", "get_cdl_stats", "search_bytes", "memory_diff", "list_snapshots", "search_docs", "read_doc"
 	};
 
 	//Replace or remove state the agent may want back: loaded game, memory, saved data, breakpoints...
