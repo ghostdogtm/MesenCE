@@ -20,6 +20,7 @@ class BaseControlManager;
 class HdAudioDevice;
 class HdPackBuilder;
 class Epsm;
+class FcLinkCable;
 struct HdPackData;
 struct HdPackBuilderOptions;
 
@@ -53,10 +54,15 @@ private:
 
 	bool _nextFrameOverclockDisabled = false;
 
+	//FC-LINK cable, latched when the game is loaded (the second console is _vsSubConsole)
+	FcLinkMode _fcLinkMode = FcLinkMode::Disabled;
+	FcLinkCable* _fcLinkCable = nullptr;
+
 	void UpdateRegion(bool forceUpdate = false);
 	void LoadHdPack(VirtualFile& romFile);
 
-	template<bool isDualSystem> void InternalRunFrame();
+	template<bool isDualSystem, bool isFcLink> void InternalRunFrame();
+	void ConnectFcLink();
 
 	void InitializeInputDevices(GameInputType inputType, GameSystem system);
 
@@ -88,6 +94,11 @@ public:
 	NesConsole* GetVsSubConsole();
 	bool IsVsMainConsole();
 	void RunVsSubConsole();
+
+	FcLinkMode GetFcLinkMode() { return _fcLinkMode; }
+	FcLinkCable* GetFcLinkCable() { return _fcLinkCable; }
+	//Runs the second console until it is at most maxLag CPU cycles behind this one
+	void SyncFcLinkPartner(int64_t maxLag);
 
 	void SetNextFrameOverclockStatus(bool disabled);
 

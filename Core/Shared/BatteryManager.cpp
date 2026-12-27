@@ -50,6 +50,10 @@ void BatteryManager::SaveBattery(string extension, uint8_t* data, uint32_t lengt
 		return;
 	}
 
+	if(StringUtilities::StartsWith(extension, ".")) {
+		extension = _extensionPrefix + extension;
+	}
+
 	_hasBattery = true;
 	string path = GetBasePath(extension);
 	FolderUtilities::CreateFolder(FolderUtilities::GetFolderName(path));
@@ -64,6 +68,10 @@ vector<uint8_t> BatteryManager::LoadBattery(string extension)
 	if(_romName.empty()) {
 		//Battery saves are disabled (used by history viewer)
 		return {};
+	}
+
+	if(StringUtilities::StartsWith(extension, ".")) {
+		extension = _extensionPrefix + extension;
 	}
 
 	shared_ptr<IBatteryProvider> provider = _provider.lock();

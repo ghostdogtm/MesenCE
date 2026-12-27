@@ -76,6 +76,7 @@
 
 			<Control ID="lblExpansionDevice">Expansion device:</Control>
 			<Control ID="lblMapperInput">Cartridge:</Control>
+			<Control ID="lblPlayer2UsedForFcLink">(used by FC-LINK)</Control>
 		</Form>
 		<Form ID="SnesInputConfigView">
 			<Control ID="lblPort1">Port 1:</Control>
@@ -304,9 +305,15 @@
 			<Control ID="chkFdsFastForwardOnLoad">Automatically fast forward FDS games when disk or BIOS is loading</Control>
 			<Control ID="chkFdsAutoInsertDisk">Automatically switch disks for FDS games</Control>
 
-			<Control ID="lblVsDualSystem">VS. DualSystem Settings</Control>
+			<Control ID="lblVsDualSystem">Two screens (VS. DualSystem, FC-LINK)</Control>
 			<Control ID="lblVsDualPlayAudio">Play audio for:</Control>
 			<Control ID="lblVsDualShowVideo">Show video for:</Control>
+
+			<Control ID="lblFcLink">FC-LINK cable (Famicom expansion port)</Control>
+			<Control ID="lblFcLinkMode">Cable:</Control>
+			<Control ID="lblFcLinkStartOffset">Second console power-on delay (CPU cycles):</Control>
+			<Control ID="chkFcLinkSecondIsMaster">The second console has the master plug</Control>
+			<Control ID="lblFcLinkHint">Applies when a game is (re)loaded. Two linked consoles run the same ROM: player 2 controls the second one, and emulation is about twice as slow.</Control>
 
 			<Control ID="tpgInput">Input</Control>
 
@@ -2619,6 +2626,11 @@ E
 			<Value ID="Both">Both</Value>
 			<Value ID="MainSystemOnly">Player 1 only</Value>
 			<Value ID="SubSystemOnly">Player 2 only</Value>
+		</Enum>
+		<Enum ID="FcLinkMode">
+			<Value ID="Disabled">Not connected</Value>
+			<Value ID="Loopback">One console with a loopback plug</Value>
+			<Value ID="TwoConsoles">Two linked consoles</Value>
 		</Enum>
 		<Enum ID="VsDualOutputOption">
 			<Value ID="Both">Both</Value>

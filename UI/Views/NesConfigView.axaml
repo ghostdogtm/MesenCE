@@ -94,6 +94,28 @@
 							/>
 						</Grid>
 					</c:OptionSection>
+
+					<c:OptionSection Header="{l:Translate lblFcLink}">
+						<Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto">
+							<TextBlock Text="{l:Translate lblFcLinkMode}" />
+							<c:EnumComboBox
+								Grid.Column="1"
+								Width="220"
+								SelectedItem="{Binding Config.FcLink}"
+							/>
+
+							<TextBlock Grid.Row="1" Text="{l:Translate lblFcLinkStartOffset}" />
+							<c:MesenNumericUpDown
+								Grid.Row="1"
+								Grid.Column="1"
+								Minimum="0"
+								Maximum="1000000"
+								Value="{Binding Config.FcLinkStartOffset}"
+							/>
+						</Grid>
+						<CheckBox IsChecked="{Binding Config.FcLinkSecondIsMaster}" Content="{l:Translate chkFcLinkSecondIsMaster}" />
+						<TextBlock Text="{l:Translate lblFcLinkHint}" TextWrapping="Wrap" MaxWidth="440" HorizontalAlignment="Left" />
+					</c:OptionSection>
 				</StackPanel>
 			</ScrollViewer>
 		</TabItem>

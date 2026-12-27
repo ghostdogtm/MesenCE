@@ -1335,7 +1335,13 @@ template<class T> void NesPpu<T>::SendFrameVsDualSystem(RenderedFrame& frame)
 		_emu->GetVideoDecoder()->UpdateFrame(frame, forRewind, forRewind);
 	} else if(cfg.VsDualVideoOutput == VsDualOutputOption::Both) {
 		if(_console->IsVsMainConsole()) {
-			VideoMergeResult merged = AvMergeUtilities::MergeFrames(frame, ((NesPpu<T>*)_console->GetVsSubConsole()->GetPpu())->_currentOutputBuffer);
+			NesPpu<T>* otherPpu = (NesPpu<T>*)_console->GetVsSubConsole()->GetPpu();
+			uint16_t* otherFrame = otherPpu->_currentOutputBuffer;
+			if(_console->GetFcLinkMode() == FcLinkMode::TwoConsoles && otherPpu->_scanline < 240) {
+				//The linked consoles are not frame synchronized: show the last finished frame of the second one
+				otherFrame = otherPpu->GetScreenBuffer(true);
+			}
+			VideoMergeResult merged = AvMergeUtilities::MergeFrames(frame, otherFrame);
 			_emu->GetVideoDecoder()->UpdateFrame(merged.Frame, true, forRewind);
 		}
 	}

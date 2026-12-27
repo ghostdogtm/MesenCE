@@ -865,6 +865,12 @@
     <ClInclude Include="NES\Input\FamilyBasicDataRecorder.h">
       <Filter>NES\Input</Filter>
     </ClInclude>
+    <ClInclude Include="NES\Input\FcLinkCable.h">
+      <Filter>NES\Input</Filter>
+    </ClInclude>
+    <ClInclude Include="NES\Input\FcLinkControlManager.h">
+      <Filter>NES\Input</Filter>
+    </ClInclude>
     <ClInclude Include="NES\Input\FamilyBasicKeyboard.h">
       <Filter>NES\Input</Filter>
     </ClInclude>
@@ -1269,6 +1275,9 @@
     </ClInclude>
     <ClCompile Include="NES\Mappers\VsSystem\VsControlManager.cpp">
       <Filter>NES\Mappers\VsSystem</Filter>
+    </ClCompile>
+    <ClCompile Include="NES\Input\FcLinkControlManager.cpp">
+      <Filter>NES\Input</Filter>
     </ClCompile>
     <ClInclude Include="NES\Mappers\VsSystem\VsControlManager.h">
       <Filter>NES\Mappers\VsSystem</Filter>

@@ -51,6 +51,16 @@ void EmuSettings::Serialize(Serializer& s)
 
 	switch(_emu->GetConsoleType()) {
 		case ConsoleType::Nes:
+			if(!s.IsSaving()) {
+				//Movies and save states made without these keys were made without the cable
+				_nes.FcLink = FcLinkMode::Disabled;
+				_nes.FcLinkStartOffset = 0;
+				_nes.FcLinkSecondIsMaster = false;
+			}
+			SV(_nes.FcLink);
+			SV(_nes.FcLinkStartOffset);
+			SV(_nes.FcLinkSecondIsMaster);
+
 			SV(_nes.ConsoleType);
 			SV(_nes.RamPowerOnState);
 			SV(_nes.RandomizeMapperPowerOnState);

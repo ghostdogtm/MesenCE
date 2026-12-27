@@ -46,6 +46,11 @@ namespace Mesen.Config
 		[ObservableProperty] public partial VsDualOutputOption VsDualVideoOutput { get; set; } = VsDualOutputOption.Both;
 		[ObservableProperty] public partial VsDualOutputOption VsDualAudioOutput { get; set; } = VsDualOutputOption.Both;
 
+		//FC-LINK cable
+		[ObservableProperty] public partial FcLinkMode FcLink { get; set; } = FcLinkMode.Disabled;
+		[ObservableProperty][MinMax(0, 1000000)] public partial UInt32 FcLinkStartOffset { get; set; } = 0;
+		[ObservableProperty] public partial bool FcLinkSecondIsMaster { get; set; } = false;
+
 		//Video
 		[ObservableProperty] public partial bool DisableSprites { get; set; } = false;
 		[ObservableProperty] public partial bool DisableBackground { get; set; } = false;
@@ -165,6 +170,9 @@ namespace Mesen.Config
 				FdsAutoInsertDisk = FdsAutoInsertDisk,
 				VsDualVideoOutput = VsDualVideoOutput,
 				VsDualAudioOutput = VsDualAudioOutput,
+				FcLink = FcLink,
+				FcLinkStartOffset = FcLinkStartOffset,
+				FcLinkSecondIsMaster = FcLinkSecondIsMaster,
 
 				SpritesEnabled = !DisableSprites,
 				BackgroundEnabled = !DisableBackground,
@@ -302,6 +310,9 @@ namespace Mesen.Config
 		[MarshalAs(UnmanagedType.I1)] public bool FdsAutoInsertDisk;
 		public VsDualOutputOption VsDualVideoOutput;
 		public VsDualOutputOption VsDualAudioOutput;
+		public FcLinkMode FcLink;
+		public UInt32 FcLinkStartOffset;
+		[MarshalAs(UnmanagedType.I1)] public bool FcLinkSecondIsMaster;
 
 		[MarshalAs(UnmanagedType.I1)] public bool SpritesEnabled;
 		[MarshalAs(UnmanagedType.I1)] public bool BackgroundEnabled;
@@ -401,6 +412,13 @@ namespace Mesen.Config
 		Both = 0,
 		MainSystemOnly = 1,
 		SubSystemOnly = 2
+	}
+
+	public enum FcLinkMode
+	{
+		Disabled = 0,
+		Loopback = 1,
+		TwoConsoles = 2
 	}
 
 	public enum NesConsoleType

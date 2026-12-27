@@ -24,6 +24,10 @@
 #include "NES/Mappers/VsSystem/VsControlManager.h"
 #include "NES/Mappers/NSF/NsfMapper.h"
 #include "NES/Mappers/FDS/Fds.h"
+#include "NES/Input/FcLinkCable.h"
+#include "NES/Input/FcLinkControlManager.h"
+#include "Shared/BatteryManager.h"
+#include "Shared/MessageManager.h"
 #include "Shared/Emulator.h"
 #include "Shared/Audio/SoundMixer.h"
 #include "Shared/SaveStateManager.h"
@@ -59,6 +63,24 @@ NesConfig& NesConsole::GetNesConfig()
 {
 	return _emu->GetSettings()->GetNesConfig();
 }
+
+//The second console of the FC-LINK cable keeps its battery-backed memory in its own files (e.g. "game.p2.sav")
+class FcLinkBatteryScope
+{
+private:
+	BatteryManager* _batteryManager;
+
+public:
+	FcLinkBatteryScope(BatteryManager* batteryManager, bool secondConsole) : _batteryManager(batteryManager)
+	{
+		_batteryManager->SetExtensionPrefix(secondConsole ? ".p2" : "");
+	}
+
+	~FcLinkBatteryScope()
+	{
+		_batteryManager->SetExtensionPrefix("");
+	}
+};
 
 void NesConsole::ProcessCpuClock()
 {
@@ -133,6 +155,11 @@ optional<SaveStateCompatInfo> NesConsole::ValidateSaveStateCompatibility(Seriali
 		return SaveStateCompatInfo { false };
 	}
 
+	if(!_vsSubConsole && s.ContainsPrefix("vsSubConsole")) {
+		//A state with two consoles cannot be loaded into one
+		return SaveStateCompatInfo { false };
+	}
+
 	return {};
 }
 
@@ -158,17 +185,37 @@ LoadRomResult NesConsole::LoadRom(VirtualFile& romFile)
 {
 	RomData romData;
 
-	LoadHdPack(romFile);
+	if(!_vsMainConsole) {
+		_fcLinkMode = GetNesConfig().FcLink;
+	}
+
+	if(_fcLinkMode == FcLinkMode::TwoConsoles) {
+		//HD packs are not supported with two linked consoles
+		_hdData.reset();
+	} else {
+		LoadHdPack(romFile);
+	}
 
 	LoadRomResult result = LoadRomResult::UnknownType;
 	unique_ptr<BaseMapper> mapper = MapperFactory::InitializeFromFile(this, romFile, romData, result);
 	if(mapper) {
-		if(!_vsMainConsole && romData.Info.VsType == VsSystemType::VsDualSystem) {
-			//Create 2nd console (sub) dualsystem games
+		if(!_vsMainConsole && _fcLinkMode != FcLinkMode::Disabled) {
+			if(romData.Info.Format != RomFormat::iNes && romData.Info.Format != RomFormat::Unif) {
+				MessageManager::DisplayMessage("FC-LINK", "The cable needs an iNES or UNIF game, it is not connected.");
+				_fcLinkMode = FcLinkMode::Disabled;
+			}
+		}
+
+		if(!_vsMainConsole && (romData.Info.VsType == VsSystemType::VsDualSystem || _fcLinkMode == FcLinkMode::TwoConsoles)) {
+			//Create 2nd console (sub) dualsystem games, or the console at the other end of the FC-LINK cable
 			_vsSubConsole.reset(new NesConsole(_emu));
 			_vsSubConsole->_vsMainConsole = this;
+			_vsSubConsole->_fcLinkMode = _fcLinkMode;
 			_emu->SetDebuggerDisabled(true);
-			result = _vsSubConsole->LoadRom(romFile);
+			{
+				FcLinkBatteryScope batteryScope(_emu->GetBatteryManager(), _fcLinkMode == FcLinkMode::TwoConsoles);
+				result = _vsSubConsole->LoadRom(romFile);
+			}
 			_emu->SetDebuggerDisabled(false);
 			if(result != LoadRomResult::Success) {
 				return result;
@@ -186,7 +233,12 @@ LoadRomResult NesConsole::LoadRom(VirtualFile& romFile)
 		_cpu.reset(new NesCpu(this));
 		_apu.reset(new NesApu(this));
 
-		if(romData.Info.System == GameSystem::VsSystem) {
+		_fcLinkCable = nullptr;
+		if(_fcLinkMode != FcLinkMode::Disabled) {
+			FcLinkControlManager* linkControlManager = new FcLinkControlManager(this);
+			_fcLinkCable = linkControlManager->GetCable();
+			_controlManager.reset(linkControlManager);
+		} else if(romData.Info.System == GameSystem::VsSystem) {
 			_controlManager.reset(new VsControlManager(this));
 		} else {
 			_controlManager.reset(new NesControlManager(this));
@@ -228,6 +280,10 @@ LoadRomResult NesConsole::LoadRom(VirtualFile& romFile)
 		_controlManager->Reset(false);
 		_cpu->Reset(false, _region);
 		_mapper->OnAfterResetPowerOn();
+
+		if(!_vsMainConsole && _fcLinkMode != FcLinkMode::Disabled) {
+			ConnectFcLink();
+		}
 	}
 	return result;
 }
@@ -284,14 +340,16 @@ void NesConsole::UpdateRegion(bool forceUpdate)
 }
 void NesConsole::RunFrame()
 {
-	if(_vsSubConsole) {
-		InternalRunFrame<true>();
+	if(!_vsSubConsole) {
+		InternalRunFrame<false, false>();
+	} else if(_fcLinkMode == FcLinkMode::TwoConsoles) {
+		InternalRunFrame<false, true>();
 	} else {
-		InternalRunFrame<false>();
+		InternalRunFrame<true, false>();
 	}
 }
 
-template<bool isDualSystem>
+template<bool isDualSystem, bool isFcLink>
 void NesConsole::InternalRunFrame()
 {
 	UpdateRegion();
@@ -309,6 +367,10 @@ void NesConsole::InternalRunFrame()
 		_cpu->Exec();
 		if constexpr(isDualSystem) {
 			RunVsSubConsole();
+		} else if constexpr(isFcLink) {
+			//The second console only starts an instruction once it is more than a few cycles behind,
+			//so that what it reads from the cable was already written by this console
+			SyncFcLinkPartner(5);
 		}
 	}
 
@@ -335,6 +397,37 @@ void NesConsole::RunVsSubConsole()
 		}
 	}
 	_emu->SetDebuggerDisabled(false);
+}
+
+void NesConsole::ConnectFcLink()
+{
+	if(_fcLinkMode == FcLinkMode::Loopback) {
+		//The plug carries the /D3 strap of the master
+		_fcLinkCable->Connect(_fcLinkCable, true, 0);
+	} else {
+		NesConfig& cfg = GetNesConfig();
+		FcLinkCable* partner = _vsSubConsole->_fcLinkCable;
+		_fcLinkCable->Connect(partner, !cfg.FcLinkSecondIsMaster, 0);
+		partner->Connect(_fcLinkCable, cfg.FcLinkSecondIsMaster, cfg.FcLinkStartOffset);
+	}
+
+	MessageManager::DisplayMessage("FC-LINK", _fcLinkMode == FcLinkMode::Loopback ? "Loopback plug connected." : "Two linked consoles (slower emulation).");
+}
+
+void NesConsole::SyncFcLinkPartner(int64_t maxLag)
+{
+	if(_fcLinkMode != FcLinkMode::TwoConsoles || !_vsSubConsole) {
+		return;
+	}
+
+	FcLinkCable* partner = _vsSubConsole->_fcLinkCable;
+	if(_fcLinkCable->GetTime() - partner->GetTime() > maxLag) {
+		_emu->SetDebuggerDisabled(true);
+		do {
+			_vsSubConsole->_cpu->Exec();
+		} while(_fcLinkCable->GetTime() - partner->GetTime() > maxLag);
+		_emu->SetDebuggerDisabled(false);
+	}
 }
 
 void NesConsole::SetNextFrameOverclockStatus(bool disabled)
@@ -432,6 +525,11 @@ void NesConsole::SaveBattery()
 {
 	if(_mapper) {
 		_mapper->SaveBattery();
+	}
+
+	if(_vsSubConsole && _fcLinkMode == FcLinkMode::TwoConsoles) {
+		FcLinkBatteryScope batteryScope(_emu->GetBatteryManager(), true);
+		_vsSubConsole->SaveBattery();
 	}
 }
 

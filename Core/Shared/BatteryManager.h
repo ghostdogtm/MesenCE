@@ -19,6 +19,7 @@ private:
 	string _romName;
 	string _folder;
 	bool _hasBattery = false;
+	string _extensionPrefix;
 
 	std::weak_ptr<IBatteryProvider> _provider;
 	std::weak_ptr<IBatteryRecorder> _recorder;
@@ -29,6 +30,9 @@ public:
 	void Initialize(string romName, string folder, bool setBatteryFlag = false);
 
 	bool HasBattery() { return _hasBattery; }
+
+	//Put in front of extensions that start with "." (e.g. ".p2" turns ".sav" into ".p2.sav")
+	void SetExtensionPrefix(string prefix) { _extensionPrefix = prefix; }
 
 	void SetBatteryProvider(shared_ptr<IBatteryProvider> provider);
 	void SetBatteryRecorder(shared_ptr<IBatteryRecorder> recorder);

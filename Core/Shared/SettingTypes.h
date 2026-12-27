@@ -672,6 +672,13 @@ enum class VsDualOutputOption
 	SubSystemOnly = 2
 };
 
+enum class FcLinkMode
+{
+	Disabled = 0,
+	Loopback = 1,
+	TwoConsoles = 2
+};
+
 enum class NesConsoleType
 {
 	Nes001,
@@ -702,6 +709,10 @@ struct NesConfig
 	bool FdsAutoInsertDisk = false;
 	VsDualOutputOption VsDualVideoOutput = VsDualOutputOption::Both;
 	VsDualOutputOption VsDualAudioOutput = VsDualOutputOption::Both;
+
+	FcLinkMode FcLink = FcLinkMode::Disabled;
+	uint32_t FcLinkStartOffset = 0;
+	bool FcLinkSecondIsMaster = false;
 
 	bool SpritesEnabled = true;
 	bool BackgroundEnabled = true;

@@ -484,6 +484,8 @@
     <ClInclude Include="NES\Input\BattleBox.h" />
     <ClInclude Include="NES\Input\ExcitingBoxingController.h" />
     <ClInclude Include="NES\Input\FamilyBasicDataRecorder.h" />
+    <ClInclude Include="NES\Input\FcLinkCable.h" />
+    <ClInclude Include="NES\Input\FcLinkControlManager.h" />
     <ClInclude Include="NES\Input\FamilyBasicKeyboard.h" />
     <ClInclude Include="NES\Input\FamilyMatTrainer.h" />
     <ClInclude Include="NES\Input\FourScore.h" />
@@ -899,6 +901,7 @@
     <ClCompile Include="NES\Mappers\FDS\FdsInputButtons.cpp" />
     <ClCompile Include="NES\Mappers\NSF\NsfMapper.cpp" />
     <ClCompile Include="NES\Mappers\VsSystem\VsControlManager.cpp" />
+    <ClCompile Include="NES\Input\FcLinkControlManager.cpp" />
     <ClCompile Include="NES\NesNtscFilter.cpp" />
     <ClCompile Include="PCE\Debugger\PceAssembler.cpp" />
     <ClCompile Include="PCE\Input\PceTurboTap.cpp" />

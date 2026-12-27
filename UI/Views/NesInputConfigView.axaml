@@ -38,6 +38,13 @@
 						ControllerType="{Binding Config.Port2.Type}"
 						AvailableValues="{Binding AvailableControllerTypesP2}"
 					/>
+					<TextBlock
+						Grid.Row="1" Grid.Column="2"
+						Margin="5 0 0 0"
+						VerticalAlignment="Center"
+						Text="{l:Translate lblPlayer2UsedForFcLink}"
+						IsVisible="{Binding Config.FcLink, Converter={StaticResource EnumMatchConverter}, ConverterParameter={x:Static cfg:FcLinkMode.TwoConsoles}}"
+					/>
 
 					<c:GroupBox
 						Header="{l:Translate lblFourScoreConfig}"
