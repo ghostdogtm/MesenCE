@@ -114,7 +114,7 @@ void NesSoundMixer::ProcessVsDualSystemAudio()
 	//If this is a VS dualsystem game
 	if(cfg.VsDualAudioOutput == VsDualOutputOption::SubSystemOnly) {
 		//Mute the main system's sound
-		memset(_outputBuffer, 0, _sampleCount * sizeof(int16_t));
+		memset(_outputBuffer, 0, _sampleCount * 2 * sizeof(int16_t));
 	}
 
 	NesSoundMixer* subMixer = _console->GetVsSubConsole()->GetSoundMixer();
