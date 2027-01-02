@@ -49,7 +49,7 @@ class DependencyHelper
 
 						FileInfo fileInfo = new(path);
 						if(fileInfo.LastWriteTime != entry.LastWriteTime || fileInfo.Length != entry.Length) {
-							entry.ExtractToFile(path, true);
+							ExtractFile(entry, path);
 						}
 					} else {
 						string? folderName = Path.GetDirectoryName(path);
@@ -57,12 +57,27 @@ class DependencyHelper
 							//Create any missing directory (e.g Satellaview)
 							Directory.CreateDirectory(folderName);
 						}
-						entry.ExtractToFile(path, true);
+						ExtractFile(entry, path);
 					}
 				} catch {
 
 				}
 			}
+		}
+	}
+
+	private static void ExtractFile(ZipArchiveEntry entry, string path)
+	{
+		//Extract to a temporary file and then replace the original, instead of overwriting it in place.
+		//macOS caches the code signature of a loaded library per file (inode): overwriting a .dylib in place makes the
+		//OS kill every process that loads it afterwards ("Code Signature Invalid"). This also prevents another instance
+		//that is starting at the same time from loading a partially written file.
+		string tmpPath = path + "." + Environment.ProcessId + ".tmp";
+		try {
+			entry.ExtractToFile(tmpPath, true);
+			File.Move(tmpPath, path, true);
+		} finally {
+			File.Delete(tmpPath);
 		}
 	}
 
