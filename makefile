@@ -190,6 +190,9 @@ ifeq ($(MESENOS),osx)
 	endif
 endif
 
+#Required on macOS: the file system is case-insensitive, so "ui" would match the existing "UI" folder
+.PHONY: all ui core pgohelper pgo run clean
+
 all: ui
 
 ui: InteropDLL/$(OBJFOLDER)/$(SHAREDLIB)
